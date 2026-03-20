@@ -71,11 +71,19 @@ public class FileServer {
     destinationDir.mkdirs();
     // DO NOT use multipartFile.transferTo(), see
     // https://stackoverflow.com/questions/60336929/java-nio-file-nosuchfileexception-when-file-transferto-is-called
-    try (InputStream is = multipartFile.getInputStream()) {
-      var destinationFile = destinationDir.toPath().resolve(multipartFile.getOriginalFilename());
-      Files.deleteIfExists(destinationFile);
-      Files.copy(is, destinationFile);
-    }
+      try (InputStream is = multipartFile.getInputStream()) {
+
+          String safeFileName = FilenameUtils.getName(multipartFile.getOriginalFilename());
+
+          Path destinationPath = destinationDir.toPath().resolve(safeFileName).normalize();
+
+          if (!destinationPath.startsWith(destinationDir.toPath())) {
+              throw new SecurityException("Invalid file path");
+          }
+
+          Files.deleteIfExists(destinationPath);
+          Files.copy(is, destinationPath);
+      }
     log.debug("File saved to {}", new File(destinationDir, multipartFile.getOriginalFilename()));
 
     return new ModelAndView(
